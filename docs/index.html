@@ -57,6 +57,7 @@
           </calcite-dropdown>
           <calcite-button id="clearDates" appearance="transparent" kind="neutral" scale="s" icon-start="x" hidden>Clear dates</calcite-button>
         </div>
+        <calcite-action id="feedbackButton" icon="speech-bubble" text="Give feedback" title="Give feedback or report a problem"></calcite-action>
         <calcite-action id="dataGuideAction" icon="table" text="Data guide" title="Threshold bands for every determinand"></calcite-action>
         <calcite-action id="tourButton" icon="question" text="Take a tour" title="Take a tour of the dashboard"></calcite-action>
         <calcite-action id="whatsNewAction" icon="information" text="What's new" title="What's new in this version"></calcite-action>
@@ -210,6 +211,13 @@
       <p class="hint">The Low / Slightly Elevated / Elevated / High / Very High bands used across the map, stat boxes and trend chart, per determinand. Each band's upper value is inclusive &ndash; a reading exactly on the boundary falls in the lower band.</p>
       <div class="tableScroll">
         <table class="guideTable" id="dataGuideTable"></table>
+      </div>
+    </calcite-dialog>
+
+    <!-- The feedback form (js/feedback.js). -->
+    <calcite-dialog id="feedbackDialog" heading="Give feedback" description="Tell us about a problem or suggest an improvement" modal outside-close-disabled>
+      <div class="feedbackBody">
+        <calcite-loader class="feedbackLoader" label="Loading the feedback form" hidden></calcite-loader>
       </div>
     </calcite-dialog>
 

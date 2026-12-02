@@ -60,6 +60,25 @@ calcite-navigation-logo {
   --calcite-color-focus: transparent;
 }
 
+/* The same everywhere, as on the Southern Monitoring Hub: after any mouse
+   or touch input, no focus box on whatever took focus - e.g. a header
+   button after its dialog closes (class set on <html> by main.js). A Tab
+   key press brings it back. */
+html.pointerFocus {
+  --calcite-color-focus: transparent;
+  --arcgis-internal-view-color-focus: transparent;
+}
+
+html.pointerFocus :focus {
+  outline: none;
+}
+
+/* A drop-down hides its right-hand border while focused, relying on the
+   focus box to stand in for it, so it gets the border colour, not none. */
+html.pointerFocus calcite-select {
+  --calcite-color-focus: var(--calcite-color-border-1);
+}
+
 .viewTabs {
   flex: 0 0 auto;
   background: var(--surface-1);
@@ -269,4 +288,41 @@ calcite-segmented-control[width="full"] > calcite-segmented-control-item {
   .viewInner {
     padding: var(--space-4);
   }
+}
+
+/* The feedback form (js/feedback.js) fills its dialog and scrolls inside it. */
+#feedbackDialog {
+  --calcite-dialog-size-x: min(640px, 96vw);
+  --calcite-dialog-size-y: 90vh;
+  --calcite-dialog-content-space: 0;
+}
+
+.feedbackBody {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Shown over the form while it loads (js/feedback.js). */
+.feedbackLoader {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+}
+
+.feedbackForm {
+  height: 100%;
+}
+
+/* Hidden until it has the dashboard's colours (js/feedback.js). */
+.feedbackForm.isLoading {
+  visibility: hidden;
+}
+
+.feedbackBody iframe {
+  display: block;
+  width: 100%;
+  height: 100% !important; /* the Survey123 API sets its own height */
+  border: 0;
 }

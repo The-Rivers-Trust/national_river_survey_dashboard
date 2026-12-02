@@ -20,6 +20,7 @@ import { initOrgDetails } from "./tabs/org-details.js";
 import { initSchematicsTab } from "./tabs/schematics-tab.js";
 import { initTour, offerTour } from "./tour.js";
 import { initShortcuts } from "./shortcuts.js";
+import { initFeedback } from "./feedback.js";
 import { initFilters, onFilterChange, getOrganisation } from "./filters.js";
 
 const byId = (id) => document.getElementById(id);
@@ -110,6 +111,15 @@ function initViewSwitching() {
   nav.addEventListener("keydown", (event) => {
     if (!isModifierKey(event)) nav.classList.remove("pointerFocus");
   });
+
+  // Everywhere else too: no lasting focus box after a mouse click (see
+  // html.pointerFocus in layout.css). Only Tab brings it back, so the map's
+  // R/F/S/E shortcuts don't.
+  const root = document.documentElement;
+  document.addEventListener("pointerdown", () => root.classList.add("pointerFocus"), true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") root.classList.remove("pointerFocus");
+  }, true);
 }
 
 function initHeader() {
@@ -130,6 +140,8 @@ function initHeader() {
 }
 
 initTheme(byId("themeToggle"));
+// Set up before any data loads, so problems can still be reported if it fails.
+initFeedback(byId("feedbackButton"), byId("feedbackDialog"));
 initHeader();
 initOrgSummary();
 filtersReady = initFilters({
