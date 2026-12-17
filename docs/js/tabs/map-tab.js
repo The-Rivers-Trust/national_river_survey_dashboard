@@ -1,6 +1,6 @@
 // =====================================================================
 // MAP TAB
-// The picked organisation's survey sites (the map zooms to fit them all),
+// The picked organisation's surveyed sites (the map zooms to fit them),
 // coloured and sized by the selected determinand's threshold band for the
 // date range. Click a site for its
 // details and trend chart; Ctrl/Cmd-click a second site to compare the
@@ -20,7 +20,7 @@ import { NRS, METRICS } from "../config.js";
 import { getMetric, metricColor, compareColor, bandsForMetric, bandForValue, formatMetricValue } from "../metrics.js";
 import { onThemeChange } from "../theme.js";
 import { onFilterChange, getOrganisation, isWithinDateRange, hasDateRange, dateRangeDescription } from "../filters.js";
-import { onSummaryChange, onPickChange, getSiteRows, getSummaryStatus, getPickedSites, availableMetrics } from "../data/org-summary.js";
+import { onSummaryChange, onPickChange, getSiteRows, getSummaryStatus, getOrgObservations, getPickedSites, availableMetrics } from "../data/org-summary.js";
 import { fetchSiteHistory, fetchEquipment, getLayer } from "../data/nrs-service.js";
 import { setupMap, goHome } from "../map/map-common.js";
 import { setupToolPanels } from "../map/tool-panels.js";
@@ -112,6 +112,7 @@ export async function initMapTab(els) {
   }).observe(els.chart.wrapEl);
 
   handleOrganisationChange();
+  zoomWhenLoaded(); // in case the surveys finished loading first
 }
 
 // ---------------------------------------------------------------------
@@ -127,29 +128,41 @@ function handleOrganisationChange() {
   sites.visible = !!org;
   sites.definitionExpression = "1 = 0";
 
-  if (org?.guid) zoomToSites(org.guid);
-  else if (!org) goHome(state.mapEl).catch(() => {});
+  zoomPending = Boolean(org?.guid); // see zoomWhenLoaded()
+  zoomRequest++; // drop any zoom still on its way to the last organisation
+  if (!org) goHome(state.mapEl).catch(() => {});
   renderMetricPanel();
 }
 
-// Fits the map to every one of the organisation's sites - all of them,
-// not just those surveyed in the date range, so changing the dates
+// Fits the map to the organisation's surveyed sites, once its surveys
+// have loaded. Sites that have never been surveyed aren't drawn, so they
+// don't count - unless none have been, when it fits all of them. Surveys
+// from any date count, not just the date range, so changing the dates
 // doesn't move the map. A single site (or several on one spot) is shown
 // at ZOOM_ONE_SITE rather than zoomed right in. The first time, the river
 // network and its flow animation are switched on too (each draws once
 // zoomed in past its own limit); after that they're left as the user set
 // them.
 const ZOOM_ONE_SITE = 14;
+let zoomPending = false;
 let zoomRequest = 0;
 let riversShown = false;
 
-async function zoomToSites(orgGuid) {
+function zoomWhenLoaded() {
+  const org = getOrganisation();
+  if (!zoomPending || !org?.guid || getSummaryStatus() === "loading") return;
+  zoomPending = false;
+  const surveyed = [...new Set(getOrgObservations().map((o) => o.location_id))];
+  zoomToSites(org.guid, surveyed);
+}
+
+async function zoomToSites(orgGuid, surveyed) {
   const request = ++zoomRequest;
   const mapEl = state.mapEl;
   try {
     const layer = await getLayer(NRS.locationsUrl);
     const { extent, count } = await layer.queryExtent({
-      where: `organisation_id = '${escapeSql(orgGuid)}'`,
+      where: `organisation_id = '${escapeSql(orgGuid)}'${surveyed.length ? ` AND ${idListClause(surveyed)}` : ""}`,
       outSpatialReference: mapEl.view.spatialReference,
     });
     if (request !== zoomRequest || !count || !extent) return; // picked another meanwhile, or no sites
@@ -167,6 +180,7 @@ async function zoomToSites(orgGuid) {
 // The summary rows changed: a new organisation finished loading, or the
 // date range moved.
 function handleSummaryChange() {
+  zoomWhenLoaded();
   applySiteFilters();
 
   // The picked determinand may not be collected by this organisation.
